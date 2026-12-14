@@ -1,13 +1,13 @@
 # Kutuphane Kitap Takip Sistemi
 
-Bu proje, Veri Tabani 2 dersi kapsaminda hazirlanan basit bir kutuphane kitap ve odunc takip uygulamasidir.
+Bu proje, Veri Tabanı dersi için hazırladığım basit bir kütüphane kitap ve ödünç takip uygulamasıdır.
 
-## Kullanilan teknolojiler
+## Kullandığım araçlar
 - Supabase (PostgreSQL)
 - HTML, CSS ve JavaScript
 - supabase-js istemci kutuphanesi
 
-## Uygulama ozellikleri
+## Uygulama özellikleri
 - Kitaplari listeleme
 - Yeni kitap ekleme
 - Kitap silme
@@ -15,7 +15,7 @@ Bu proje, Veri Tabani 2 dersi kapsaminda hazirlanan basit bir kutuphane kitap ve
 - Listede bulunmayan yazar/kategori ekleme
 - Odunc raporunu View uzerinden goruntuleme
 
-## Veritabani
+## Veritabanı
 Bes tablo bulunur: `kategoriler`, `yazarlar`, `uyeler`, `kitaplar`, `odunc_islemleri`.
 Tablolarda birincil anahtar ve gerekli yabanci anahtar iliskileri kullanilmistir.
 `v_kitap_ozet` ve `v_odunc_raporu` adinda iki View tanimlanmistir.
@@ -32,4 +32,4 @@ RLS bes tabloda etkinlestirilmistir.
 
 `index.html` icindeki `SUPABASE_URL` ve `SUPABASE_KEY` degerleri kendi Supabase projenize gore ayarlanmalidir. Publishable key tarayici uygulamalarinda kullanilabilir; secret key kesinlikle HTML dosyasina veya GitHub'a eklenmemelidir.
 
-Bu paket ders demosu icindir. Anon rolu icin tanimlanan ekleme/silme izinleri gercek kullanima acik bir sistem icin uygun degildir; gercek ortamda kullanici girisi ve kisitli RLS politikalari uygulanmalidir.
+Bu paket ders demosu icindir. Anon rolu icin tanimlanan ekleme/silme izinleri gerçek kullanıma açık bir sistem icin uygun değildir; gerçek ortamda kullanici girişi ve kısıtlı RLS politikalari uygulanmalidır.
