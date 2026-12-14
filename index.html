@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kütüphane Takip Sistemi</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f2f4f8;margin:0;color:#263247}
+header{background:#243b55;color:white;padding:22px;text-align:center}main{max-width:1100px;margin:25px auto;padding:15px}
+.card{background:white;padding:22px;margin-bottom:20px;border-radius:12px;box-shadow:0 2px 8px #ddd}
+input,select,button{padding:11px;margin:5px;border:1px solid #ccc;border-radius:6px;font-size:15px}
+button{background:#315b83;color:white;cursor:pointer;border:0}button:hover{background:#203e5c}
+table{width:100%;border-collapse:collapse;margin-top:12px}th,td{padding:11px;border-bottom:1px solid #ddd;text-align:left}
+th{background:#eaf0f6}.message{margin:10px 5px;color:#315b83}.small-note{color:#687789;font-size:13px}
+.table-wrap{overflow-x:auto}@media(max-width:700px){input,select{width:100%;margin:5px 0}}
+</style>
+</head>
+<body>
+<header><h1>Kütüphane Takip Sistemi</h1><p>Kitap ve ödünç işlemleri</p></header>
+<main>
+<section class="card">
+<h2>Yeni Kitap Ekle</h2>
+<input id="kitapAdi" placeholder="Kitap adı">
+<input id="isbn" placeholder="ISBN (isteğe bağlı)">
+<select id="yazar"><option value="">Yazar seçin</option></select>
+<select id="kategori"><option value="">Kategori seçin</option></select>
+<input id="yil" type="number" placeholder="Yayın yılı">
+<input id="adet" type="number" min="1" placeholder="Kitap adedi">
+<button onclick="kitapEkle()">Kitap Ekle</button>
+<p id="mesaj" class="message"></p>
+<p class="small-note">Listede olmayan yazar veya kategori için açılır listenin sonundaki “+ Yeni ekle” seçeneğini kullanın.</p>
+</section>
+<section class="card">
+<h2>Kitap Listesi</h2><button onclick="kitaplariGetir()">Listeyi Yenile</button>
+<div class="table-wrap"><table><thead><tr><th>Kitap</th><th>Yazar</th><th>Kategori</th><th>Stok</th><th>İşlem</th></tr></thead>
+<tbody id="kitaplar"><tr><td colspan="5">Yükleniyor...</td></tr></tbody></table></div>
+</section>
+<section class="card"><h2>Ödünç Raporu</h2><button onclick="raporGetir()">Raporu Göster</button><div id="rapor" class="table-wrap"></div></section>
+</main>
+<script>
+const SUPABASE_URL="https://eutwiabuvamwrqodwuzy.supabase.co";
+const SUPABASE_KEY="sb_publishable_wpp8EF7fMCQmQHKUeWRC2A_sNDJnT-8";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+function guvenliMetin(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+async function secenekleriGetir(){
+ const ys=document.getElementById("yazar"),ks=document.getElementById("kategori");
+ const [yr,kr]=await Promise.all([
+  db.from("yazarlar").select("id,ad_soyad").order("ad_soyad"),
+  db.from("kategoriler").select("id,ad").order("ad")
+ ]);
+ if(yr.error||kr.error){document.getElementById("mesaj").textContent="Seçenekler yüklenemedi: "+(yr.error?.message||kr.error?.message);return;}
+ ys.innerHTML='<option value="">Yazar seçin</option>'+yr.data.map(y=>`<option value="${y.id}">${guvenliMetin(y.ad_soyad)}</option>`).join("")+'<option value="__new__">+ Yeni yazar ekle</option>';
+ ks.innerHTML='<option value="">Kategori seçin</option>'+kr.data.map(k=>`<option value="${k.id}">${guvenliMetin(k.ad)}</option>`).join("")+'<option value="__new__">+ Yeni kategori ekle</option>';
+}
+async function yeniYazarSecildi(){
+ const s=document.getElementById("yazar");if(s.value!=="__new__")return;
+ const ad=prompt("Yeni yazarın adını yazın:");if(!ad||!ad.trim()){s.value="";return;}
+ const temiz=ad.trim();
+ const {data:old}=await db.from("yazarlar").select("id").ilike("ad_soyad",temiz).maybeSingle();
+ if(old){await secenekleriGetir();s.value=String(old.id);return;}
+ const {data,error}=await db.from("yazarlar").insert({ad_soyad:temiz}).select("id").single();
+ if(error){alert("Yazar eklenemedi: "+error.message);s.value="";return;}
+ await secenekleriGetir();s.value=String(data.id);
+}
+async function yeniKategoriSecildi(){
+ const s=document.getElementById("kategori");if(s.value!=="__new__")return;
+ const ad=prompt("Yeni kategorinin adını yazın:");if(!ad||!ad.trim()){s.value="";return;}
+ const temiz=ad.trim();
+ const {data:old}=await db.from("kategoriler").select("id").ilike("ad",temiz).maybeSingle();
+ if(old){await secenekleriGetir();s.value=String(old.id);return;}
+ const {data,error}=await db.from("kategoriler").insert({ad:temiz}).select("id").single();
+ if(error){alert("Kategori eklenemedi: "+error.message);s.value="";return;}
+ await secenekleriGetir();s.value=String(data.id);
+}
+document.getElementById("yazar").addEventListener("change",yeniYazarSecildi);
+document.getElementById("kategori").addEventListener("change",yeniKategoriSecildi);
+
+async function kitaplariGetir(){
+ const alan=document.getElementById("kitaplar");alan.innerHTML="<tr><td colspan='5'>Yükleniyor...</td></tr>";
+ const {data,error}=await db.from("kitaplar").select("*,yazarlar(ad_soyad),kategoriler(ad)").order("id",{ascending:true});
+ if(error){alan.innerHTML=`<tr><td colspan="5">${guvenliMetin(error.message)}</td></tr>`;return;}
+ if(!data?.length){alan.innerHTML="<tr><td colspan='5'>Henüz kitap bulunmuyor.</td></tr>";return;}
+ alan.innerHTML=data.map(k=>`<tr><td>${guvenliMetin(k.kitap_adi)}</td><td>${guvenliMetin(k.yazarlar?.ad_soyad||"-")}</td><td>${guvenliMetin(k.kategoriler?.ad||"-")}</td><td>${k.mevcut_adet}/${k.toplam_adet}</td><td><button onclick="kitapSil(${Number(k.id)})">Sil</button></td></tr>`).join("");
+}
+async function kitapEkle(){
+ const ad=document.getElementById("kitapAdi").value.trim(),isbn=document.getElementById("isbn").value.trim();
+ const yazar=document.getElementById("yazar").value,kategori=document.getElementById("kategori").value;
+ const yil=Number(document.getElementById("yil").value),adet=Number(document.getElementById("adet").value),mesaj=document.getElementById("mesaj");
+ if(!ad||!yazar||!kategori||!yil||!adet||yazar==="__new__"||kategori==="__new__"){mesaj.textContent="Lütfen kitap adı, yazar, kategori, yayın yılı ve kitap adedini doldurun.";return;}
+ if(yil<1450||yil>2100||adet<1){mesaj.textContent="Yayın yılı veya kitap adedi geçersiz.";return;}
+ const {error}=await db.from("kitaplar").insert({kitap_adi:ad,isbn:isbn||null,yazar_id:Number(yazar),kategori_id:Number(kategori),yayin_yili:yil,toplam_adet:adet,mevcut_adet:adet});
+ if(error){mesaj.textContent="Hata: "+error.message;return;}
+ mesaj.textContent="Kitap başarıyla eklendi.";
+ ["kitapAdi","isbn","yil","adet"].forEach(id=>document.getElementById(id).value="");
+ await kitaplariGetir();
+}
+async function kitapSil(id){
+ if(!confirm("Bu kitabı silmek istiyor musunuz?"))return;
+ const {error}=await db.from("kitaplar").delete().eq("id",id);
+ if(error){alert("Silinemedi: "+error.message);return;}await kitaplariGetir();
+}
+async function raporGetir(){
+ const alan=document.getElementById("rapor");alan.textContent="Rapor yükleniyor...";
+ const {data,error}=await db.from("v_odunc_raporu").select("*");
+ if(error){alan.textContent="Rapor alınamadı: "+error.message;return;}
+ if(!data?.length){alan.textContent="Raporda kayıt bulunamadı.";return;}
+ const keys=Object.keys(data[0]);let h="<table><thead><tr>"+keys.map(k=>`<th>${guvenliMetin(k)}</th>`).join("")+"</tr></thead><tbody>";
+ data.forEach(row=>{h+="<tr>"+keys.map(k=>`<td>${guvenliMetin(row[k]??"-")}</td>`).join("")+"</tr>";});
+ alan.innerHTML=h+"</tbody></table>";
+}
+secenekleriGetir();kitaplariGetir();
+</script>
+</body>
+</html>
