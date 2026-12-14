@@ -5,7 +5,7 @@ Bu proje, Veri Tabanı dersi için hazırladığım basit bir kütüphane kitap 
 ## Kullandığım araçlar
 - Supabase (PostgreSQL)
 - HTML, CSS ve JavaScript
-- supabase-js istemci kutuphanesi
+- supabase-js 
 
 ## Uygulama özellikleri
 - Kitaplari listeleme
